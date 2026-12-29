@@ -172,6 +172,7 @@ function renderCirculars() {
   const card = job => {
     const url = safeHttps(job.url);
     const circularUrl = safeHttps(job.circularUrl);
+    const instructionUrl = safeHttps(job.instructionUrl);
     const status = state.jobStatuses[job.id] || "none";
     return `<article class="job-card">
       <div class="job-top">${jobLogo(job)}<div class="job-name"><h3>${h(job.title)}</h3><p>${h(job.organization)} <span class="muted">· ${h(job.sector)}</span></p></div>${jobBadge(job)}</div>
@@ -180,6 +181,7 @@ function renderCirculars() {
       <div class="job-footer"><div class="left">
         ${url ? `<a class="button primary small" href="${h(url)}" target="_blank" rel="noopener noreferrer">Apply / Official ↗</a>` : ""}
         ${circularUrl ? `<a class="button small" href="${h(circularUrl)}" target="_blank" rel="noopener noreferrer">Circular ↗</a>` : ""}
+        ${instructionUrl ? `<a class="button small" href="${h(instructionUrl)}" target="_blank" rel="noopener noreferrer">আবেদন নির্দেশিকা ↗</a>` : ""}
       </div><div class="right"><select class="select" data-job-status="${h(job.id)}" aria-label="আবেদনের অবস্থা">
         <option value="none"${status === "none" ? " selected" : ""}>Not tracked</option>
         <option value="saved"${status === "saved" ? " selected" : ""}>☆ Saved</option>
@@ -199,7 +201,7 @@ function renderCirculars() {
     </section>`;
   return `${section("BSc CSE + Honours সরকারি সার্কুলার", "BSc CSE ট্যাবে টেকনিক্যাল সব পদ + যেকোনো বিষয়ে অনার্স গ্রহণ করে এমন ৩০+ পদ। General Honours ট্যাবে শুধু নির্দিষ্ট পদে ৩০+ শূন্যপদ।",
     '<button class="button primary" data-action="add-job">+ সার্কুলার যোগ করুন</button>')}
-    <div class="info-banner"><b>ⓘ</b><p>যাচাই করা মূল সার্কুলার সর্বশেষ ${labelDate(JOBS_LAST_CHECKED)}-এ পর্যালোচিত। স্বয়ংক্রিয় সূত্রগুলো আলাদাভাবে “যাচাই বাকি” দেখানো হয়। আবেদন করার আগে সরকারি PDF-তে বয়স, CGPA, সময় ও পদ নিশ্চিত করুন।</p></div>
+    <div class="info-banner"><b>ⓘ</b><p>সর্বশেষ সার্কুলার সংযোজন/যাচাই: ${labelDate(JOBS_LAST_CHECKED)}। স্বয়ংক্রিয় সূত্রগুলো আলাদাভাবে “যাচাই বাকি” দেখানো হয়। আবেদন করার আগে সরকারি PDF-তে বয়স, CGPA, সময় ও পদ নিশ্চিত করুন।</p></div>
     <div class="job-category-tabs" role="group" aria-label="ডিগ্রি অনুসারে চাকরি ফিল্টার">
       ${[["All","সব যোগ্য পদ"],["CSE","💻 BSc CSE (টেকনিক্যাল সব + অনার্স ৩০+)"],["Honours","🎓 General Honours (প্রতি পদে ৩০+)"]].map(([id, label]) => `<button type="button" class="button small ${ui.jobCategory === id ? "selected" : "soft"}" data-action="job-category" data-id="${id}" aria-pressed="${ui.jobCategory === id}">${label}</button>`).join("")}
     </div>

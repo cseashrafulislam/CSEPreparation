@@ -3,9 +3,30 @@
 // eligibility: "honours" = ANY subject 4-year honours/degree AND >= 30 seats for THIS post.
 // News discovery is unverified and never inserted into this verified-source snapshot.
 // Original PDF and eligibility (including SSC/HSC, age and service experience) prevail.
-export const JOBS_LAST_CHECKED = "2026-11-12";
+export const JOBS_LAST_CHECKED = "2026-12-29";
+
+const bcs52 = {
+  organization: "BPSC — ৫২তম বিসিএস (বিশেষ) পরীক্ষা-২০২৬",
+  sector: "Government", eligibility: "honours",
+  opens: "2027-01-10", opensTime: "10:00:00", deadline: "2027-01-31", deadlineTime: "18:00:00",
+  url: "https://bpsc.teletalk.com.bd/",
+  circularUrl: "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/521c111d-0b0a-43d8-8491-eb0190dc9896.pdf",
+  instructionUrl: "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/c2124fd7-7c2f-4b65-bed7-44ec6b8bf2f9.pdf",
+  verifiedOn: "2026-12-29",
+  qualification: "স্বীকৃত বিশ্ববিদ্যালয়ের স্নাতকোত্তর অথবা HSC-এর পর যেকোনো বিষয়ে ৪ বছর মেয়াদি স্নাতক/সমমান; একাধিক তৃতীয় বিভাগ/শ্রেণি বা সমমানের GPA গ্রহণযোগ্য নয়।",
+  note: "১ ডিসেম্বর ২০২৬-এ বয়স ২১–৩২ বছর। ১০ জানুয়ারি ২০২৭ সকাল ১০টায় আবেদন শুরু; দুই ক্যাডারের জন্য একই BPSC Form-1। সাধারণ ফি ২০৫ টাকা; বিজ্ঞপ্তিতে নির্ধারিত বিশেষ শ্রেণির জন্য ৫৫ টাকা।",
+};
 
 export const officialJobs = [
+  {
+    ...bcs52, id: "bpsc-bcs52-admin-2026", title: "সহকারী কমিশনার (বিসিএস প্রশাসন)", vacancies: 400,
+    tags: ["52nd BCS", "Special BCS", "Honours", "Any subject", "Administration", "110"]
+  },
+  {
+    ...bcs52, id: "bpsc-bcs52-police-2026", title: "সহকারী পুলিশ সুপার (বিসিএস পুলিশ)", vacancies: 300,
+    note: bcs52.note + " পুলিশ ক্যাডারের শারীরিক ও অন্যান্য শর্ত মূল বিজ্ঞপ্তিতে দেখুন।",
+    tags: ["52nd BCS", "Special BCS", "Honours", "Any subject", "Police", "117"]
+  },
   {
     id: "bogmc-am-admin-2026", organization: "Petrobangla", title: "সহকারী ব্যবস্থাপক (প্রশাসন)",
     sector: "Semi-government", eligibility: "honours", vacancies: 97,

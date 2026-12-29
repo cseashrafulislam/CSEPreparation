@@ -34,6 +34,14 @@ test("every built-in route renders without a browser dependency", async () => {
       assert.ok(element("app").innerHTML.length > 300, `Empty ${name} page`);
     }
     assert.match(element("app").innerHTML, /Backup/);
+    globalThis.location.hash = "#circulars";
+    listeners["window:hashchange"]();
+    listeners.change({ target: { id: "show-expired", checked: true, matches: () => false, hasAttribute: () => false } });
+    assert.match(element("app").innerHTML, /সহকারী কমিশনার \(বিসিএস প্রশাসন\)/);
+    assert.match(element("app").innerHTML, /সহকারী পুলিশ সুপার \(বিসিএস পুলিশ\)/);
+    assert.match(element("app").innerHTML, /https:\/\/bpsc\.teletalk\.com\.bd\//);
+    assert.match(element("app").innerHTML, /521c111d-0b0a-43d8-8491-eb0190dc9896\.pdf/);
+    assert.match(element("app").innerHTML, /আবেদন নির্দেশিকা/);
     const click = (action, id, other = {}) => listeners.click({
       target: { id: "", matches: () => false, closest: () => ({ dataset: { action, id, ...other } }) }
     });

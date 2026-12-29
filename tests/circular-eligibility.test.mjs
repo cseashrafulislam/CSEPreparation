@@ -47,3 +47,21 @@ test("source disagreements are disclosed rather than silently presenting a singl
     assert.ok(job.vacanciesDisplay && job.note.includes("মূল PDF"), job.id);
   }
 });
+
+test("52nd Special BCS has two separately eligible positions and official application links", () => {
+  const posts = officialJobs.filter(job => job.id.startsWith("bpsc-bcs52-"));
+  assert.deepEqual(posts.map(job => job.vacancies), [400, 300]);
+  for (const job of posts) {
+    assert.equal(qualifiesForTrack(job, "CSE"), true);
+    assert.equal(qualifiesForTrack(job, "Honours"), true);
+    assert.equal(job.url, "https://bpsc.teletalk.com.bd/");
+    assert.ok(safeHttps(job.circularUrl) && safeHttps(job.instructionUrl));
+    assert.equal(job.opens, "2027-01-10");
+    assert.equal(job.deadline, "2027-01-31");
+    assert.equal(jobPhase(job, "2026-12-29"), "upcoming");
+    assert.equal(jobPhase(job, "2027-01-10", new Date("2027-01-10T03:59:59Z")), "upcoming");
+    assert.equal(jobPhase(job, "2027-01-10", new Date("2027-01-10T04:00:00Z")), "open");
+    assert.equal(jobPhase(job, "2027-01-31", new Date("2027-01-31T12:00:00Z")), "urgent");
+    assert.equal(jobPhase(job, "2027-01-31", new Date("2027-01-31T12:00:01Z")), "closed");
+  }
+});

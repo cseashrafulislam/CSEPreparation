@@ -130,6 +130,12 @@ export function jobPhase(job, today = bangladeshToday(), now = new Date()) {
     if (clock > job.deadlineTime) return "closed";
   }
   if (job.opens && job.opens > today) return "upcoming";
+  if (job.opens === today && /^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/.test(job.opensTime || "") && today === bangladeshToday(now)) {
+    const clock = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).format(now);
+    if (clock < job.opensTime) return "upcoming";
+  }
   return days <= 5 ? "urgent" : "open";
 }
 

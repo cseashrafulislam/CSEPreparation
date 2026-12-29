@@ -1,4 +1,4 @@
-const VERSION = "cseprep-v14-bcs52-pro-20261229";
+const VERSION = "cseprep-v15-bcs52-circular-20261229";
 const CORE = [
   "/", "/index.html", "/styles.css", "/app.js", "/core.js", "/preparation-core.js",
   "/data/jobs.js", "/data/discovered.js", "/data/questions.js", "/data/advanced.js", "/data/drills.js",
