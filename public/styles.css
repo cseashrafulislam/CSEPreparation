@@ -119,3 +119,20 @@ body{color:var(--text);background:var(--bg)}button,input,select,textarea{color:v
 .job-category-tabs .button{height:auto;min-height:39px;text-align:center;white-space:normal;line-height:1.5}
 .job-category-tabs .button.selected{background:var(--primary);color:#fff;border-color:var(--primary)}
 @media(max-width:700px){.job-category-tabs{display:grid;grid-template-columns:1fr;gap:7px}.job-category-tabs .button{width:100%}}
+
+/* Local to the BCS workspace. */
+.s52-start,.s52-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;overflow-wrap:anywhere}
+.s52-start{padding:22px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(115deg,var(--primary2),var(--surface));line-height:1.8}
+.s52-start h3{margin:0 0 5px}.s52-start strong{font-size:1.55rem;color:var(--primary)}
+.s52-start>div:first-child,.s52-row>div:first-child{flex:1 1 260px;min-width:0}
+.s52-row,.s52-viva{border-top:1px solid var(--border);padding:16px 0}
+.s52-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin-top:16px}
+.s52-bar{display:grid;gap:8px;text-align:left;border:0;border-radius:10px;padding:13px 16px;background:var(--surface2);color:var(--text);font-weight:600}
+.s52-bar i{height:5px;display:block;border-radius:5px;background:var(--primary)}
+.s52-bar:hover{background:var(--primary2)}
+.s52-evidence{margin-top:14px;border-top:1px solid var(--border);padding-top:12px;color:var(--text)}
+.s52-evidence .unit-actions{margin:8px 0}
+.s52-viva summary{font-weight:650;cursor:pointer}
+.s52-grid input,#s52-query{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:10px 14px;width:100%;min-width:0}
+#s52-query{flex:1 1 260px}
+@media(max-width:650px){.s52-start,.s52-row{gap:10px}.s52-start{padding:16px}.s52-row>div:first-child{flex-basis:100%}}

@@ -1,3 +1,5 @@
+import {cases} from './bcs52-cases.js';
+import {expand} from './bcs52-expand.js';
 // 52nd BCS special exam preparation: a read-only slice of the existing bank
 // plus independently authored supplemental practice. Not official past papers.
 import { questions } from './questions.js';
@@ -5,12 +7,12 @@ import { questions } from './questions.js';
 export const BCS52_SOURCE = 'https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-bpsc/2026/11/521c111d-0b0a-43d8-8491-eb0190dc9896.pdf';
 export const BCS52_EXAM = Object.freeze({ published: '2026-12-29', deadline: '2027-01-31', tentativeExam: '2027-03', total: 150, minutes: 90, penalty: 0.5, viva: 100, intelligence: 50 });
 export const BCS52_SUBJECTS = [
-  { id: 'bangla', label: 'বাংলা', marks: 30, target: 2500, topics: ['ধ্বনি, শব্দ, পদ ও বাক্য', 'সন্ধি, সমাস, প্রত্যয় ও উপসর্গ', 'বানান, বাক্যশুদ্ধি, সমার্থক ও বিপরীতার্থক শব্দ', 'বাগধারা ও এক কথায় প্রকাশ', 'প্রাচীন, মধ্য ও আধুনিক বাংলা সাহিত্য; লেখক ও গ্রন্থ'] },
-  { id: 'english', label: 'ইংরেজি', marks: 30, target: 2500, topics: ['Parts of speech, articles, prepositions, clauses', 'Tense, right form of verb, subject–verb agreement', 'Voice, transformations, error correction', 'Vocabulary, idioms, prefixes/suffixes', 'Literary periods, writers and notable works'] },
+  { id: 'bangla', label: 'বাংলা', marks: 30, target: 3000, topics: ['ধ্বনি, শব্দ, পদ ও বাক্য', 'সন্ধি, সমাস, প্রত্যয় ও উপসর্গ', 'বানান, বাক্যশুদ্ধি, সমার্থক ও বিপরীতার্থক শব্দ', 'বাগধারা ও এক কথায় প্রকাশ', 'প্রাচীন, মধ্য ও আধুনিক বাংলা সাহিত্য; লেখক ও গ্রন্থ'] },
+  { id: 'english', label: 'ইংরেজি', marks: 30, target: 3000, topics: ['Parts of speech, articles, prepositions, clauses', 'Tense, right form of verb, subject–verb agreement', 'Voice, transformations, error correction', 'Vocabulary, idioms, prefixes/suffixes', 'Literary periods, writers and notable works'] },
   { id: 'bangladesh', label: 'বাংলাদেশ বিষয়াবলি', marks: 30, target: 3000, topics: ['প্রাচীন ও আধুনিক ইতিহাস, ভাষা আন্দোলন ও মুক্তিযুদ্ধ', 'সংবিধান, নাগরিক অধিকার ও রাষ্ট্রীয় প্রতিষ্ঠান', 'প্রশাসন, স্থানীয় সরকার ও বিচারব্যবস্থা', 'অর্থনীতি, কৃষি, শিল্প, জনসংখ্যা ও বাজেট', 'সংস্কৃতি, জাতীয় অর্জন ও সাম্প্রতিক বাংলাদেশ'] },
   { id: 'international', label: 'আন্তর্জাতিক বিষয়াবলি', marks: 30, target: 3000, topics: ['জাতিসংঘ, আন্তর্জাতিক ও আঞ্চলিক সংস্থা', 'বিশ্ব ইতিহাস ও আন্তর্জাতিক সম্পর্ক', 'বিশ্ব অর্থনীতি, পরিবেশ ও জলবায়ু', 'দেশ, রাজধানী ও ভূরাজনীতি', 'সাম্প্রতিক বিশ্ব ঘটনাবলি (হালনাগাদ উৎস থেকে)'] },
-  { id: 'math', label: 'গাণিতিক যুক্তি', marks: 30, target: 2000, topics: ['বাস্তব সংখ্যা, গসাগু-লসাগু, শতকরা, অনুপাত ও গড়', 'লাভ-ক্ষতি, সুদ, সময়-কাজ ও গতি', 'বীজগণিত, সমীকরণ, সূচক ও লগারিদম', 'জ্যামিতি, পরিমিতি ও ধারা', 'সেট, বিন্যাস, সমাবেশ ও সম্ভাবনা'] },
-  { id: 'iq', label: 'বুদ্ধিমত্তা (আলাদা অনুশীলন)', marks: 0, target: 2000, topics: ['সংখ্যা ও অক্ষর ধারা', 'সাদৃশ্য, যৌক্তিক ও ভাষাগত বিচার', 'দিক নির্ণয় ও সাধারণ সমস্যা সমাধান'] },
+  { id: 'math', label: 'গাণিতিক যুক্তি', marks: 30, target: 3000, topics: ['বাস্তব সংখ্যা, গসাগু-লসাগু, শতকরা, অনুপাত ও গড়', 'লাভ-ক্ষতি, সুদ, সময়-কাজ ও গতি', 'বীজগণিত, সমীকরণ, সূচক ও লগারিদম', 'জ্যামিতি, পরিমিতি ও ধারা', 'সেট, বিন্যাস, সমাবেশ ও সম্ভাবনা'] },
+  { id: 'iq', label: 'বুদ্ধিমত্তা (আলাদা অনুশীলন)', marks: 0, target: 1000, topics: ['সংখ্যা ও অক্ষর ধারা', 'সাদৃশ্য, যৌক্তিক ও ভাষাগত বিচার', 'দিক নির্ণয় ও সাধারণ সমস্যা সমাধান'] },
 ];
 export const BCS52_MCQ_SUBJECTS = BCS52_SUBJECTS.filter(s => s.marks === 30);
 
@@ -206,5 +208,5 @@ const variants = Array.from({length: 60}, (_,i) => {
   options.splice(answer,0,String(correct));
   return { id: `bcs52-iq-drill-${i+1}`, subject: 'iq', subtopic: 'সংখ্যা ধারা', prompt: `${a}, ${a+d}, ${a+2*d}, ${a+3*d}, পরের সংখ্যা কত?`, options, answer, bn: `প্রতি ধাপে ${d} যোগ হয়েছে। পরের সংখ্যা ${correct}।`, explain: `Common difference ${d}.`, difficulty: 'Easy', origin: 'supplemental', sourceKind: 'Numerical drill variant' };
 });
-export const BCS52_QUESTIONS = [...old,...additions,...variants];
+export const BCS52_QUESTIONS = expand([...cases,...old,...additions,...variants]);
 export const BCS52_BY_ID = new Map(BCS52_QUESTIONS.map(q => [q.id,q]));

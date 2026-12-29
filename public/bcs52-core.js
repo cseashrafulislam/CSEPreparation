@@ -15,10 +15,12 @@ export function createBcs52Mock(random = Math.random, now = Date.now()) {
     // still balancing topics to avoid a mock full of vocabulary drill variants.
     const buckets = shuffle([...groups.values()], random).map(group => group.sort((a,b) =>
       Number(b.sourceKind === 'Original concept/scenario') - Number(a.sourceKind === 'Original concept/scenario')));
-    const selected = [];
+    const selected = [], used = new Set();
     while (selected.length < subject.marks) {
       let added = false;
-      for (const bucket of buckets) if (bucket.length && selected.length < subject.marks) { selected.push(bucket.shift()); added = true; }
+      for (const bucket of buckets) if (bucket.length && selected.length < subject.marks) { const next=bucket.shift(),key=next.family||next.bn;
+        if(used.has(key)) { added=true;continue; }
+        used.add(key);selected.push(next);added=true; }
       if (!added) throw new Error(`Insufficient ${subject.label} questions`);
     }
     picked.push(...shuffle(selected,random).map(q => q.id));
