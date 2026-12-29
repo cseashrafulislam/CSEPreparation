@@ -1,3 +1,4 @@
+import { restoreRevision } from './bcs52-revision.js';
 // Isolated exam-specific state & rules. Existing CSE answers, mock, IDs and
 // preferences are never edited by this module. Its state travels in the same backup.
 import { shuffle } from './core.js';
@@ -77,7 +78,7 @@ export function normalizeBcs52(input) {
   const last=object(value.last);
   const subject=BCS52_SUBJECTS.some(s=>s.id===last.subject)?last.subject:'bangla';
   const cursor={
-    subject,tab:['overview','practice','archive','mock','goal'].includes(last.tab)?last.tab:'overview',
+    subject,tab:['overview','practice','revision','archive','mock','goal'].includes(last.tab)?last.tab:'overview',
     mode:['all','linked','unseen','wrong','bookmarks','authored','supplemental'].includes(last.mode)?last.mode:'all',
     subtopic:BCS52_QUESTIONS.some(q=>q.subject===subject&&q.subtopic===last.subtopic)?last.subtopic:'all',
     card:BCS52_BY_ID.get(last.card)?.subject===subject?last.card:positions[subject],
@@ -87,7 +88,7 @@ export function normalizeBcs52(input) {
     lookup:typeof last.lookup==='string'?last.lookup.slice(0,1600):'',
     category:Number.isInteger(last.category)&&last.category>=0&&last.category<10?last.category:0
   };
-  return { practice:scores, bookmarks, completed, attempts, mock,positions,last:cursor };
+  return { practice:scores, bookmarks, completed, attempts, mock,positions,revision:restoreRevision(value.revision),last:cursor };
 
 }
 export function practiceStats(state) {

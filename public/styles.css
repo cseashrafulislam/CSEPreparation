@@ -153,3 +153,24 @@ body{color:var(--text);background:var(--bg)}button,input,select,textarea{color:v
 .s52-inline[open] summary{margin-bottom:10px}
 #s52-category{max-width:100%}
 @media(max-width:600px){.s52-position{width:100%;order:3}.s52-position input{flex:1;min-width:62px}.s52-jump{padding:12px}.s52-jump strong{font-size:1rem}.s52-reading h3{font-size:1.03rem}}
+
+/* Last-week BCS revision. */
+.rv-plan summary,.rv-related summary{cursor:pointer;color:var(--primary);font-weight:650}
+.rv-plan h3{margin:0}.rv-plan .s52-row,.rv-card .s52-row{border:0;padding:0 0 12px}
+.rv-plan p,.rv-related p,.rv-reason{font-size:.95rem;line-height:1.8}
+.rv-days,.rv-numbers{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;margin:15px 0}
+.rv-days:has(:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
+.rv-plan .button.rv-day,.rv-plan .button.rv-no{min-width:0;height:auto;padding:9px 1px;display:grid;line-height:1.45;gap:3px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px}
+.rv-day span{font-weight:500;font-size:.85rem}
+.rv-plan .button.rv-day[aria-pressed=true]{color:var(--primary);background:var(--primary2);border-color:var(--primary)}
+.rv-plan .button.rv-no[aria-pressed=true]{outline:2px solid var(--primary);outline-offset:1px}
+.rv-plan .button.rv-done,.rv-finish{background:var(--greenlight);color:var(--green)}
+.rv-plan .button.rv-wrong{background:var(--redlight);color:var(--red)}
+.rv-related,.rv-finish{margin-top:16px;border-radius:10px;padding:12px}
+.rv-card{scroll-margin-top:86px;overflow-wrap:anywhere}
+.rv-reason,.rv-related{background:var(--surface2);padding:10px 14px;border-radius:10px}
+.rv-reason{margin:0 0 15px;border-left:3px solid var(--primary)}
+.rv-card .option:disabled{opacity:1}
+.rv-plan .heading-actions,.rv-card .heading-actions,.rv-chips{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:1050px){.rv-days,.rv-numbers{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:560px){.rv-days,.rv-numbers{gap:4px}.rv-day b,.rv-day span{font-size:.78rem}.rv-card .question-bottom span{width:100%;order:3}.rv-plan .button.rv-day{white-space:normal}.rv-card,.rv-plan{padding:14px}.rv-chips>.button{flex:1 1 40%}}

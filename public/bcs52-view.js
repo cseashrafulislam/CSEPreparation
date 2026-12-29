@@ -1,3 +1,4 @@
+import { revisionPanel, revisionAction, makeRevision } from './bcs52-revision.js';
 import {archive,related,evidence,linked} from './bcs52-archive.js';
 import {goalPanel} from './bcs52-goal.js';
 import { escapeHtml as h } from './core.js';
@@ -59,12 +60,13 @@ export function createBcs52View({ getState, save, rerender, notify }) {
     (ui.mode==='bookmarks'&&bookmarks.has(q.id)) || (ui.mode==='authored'&&q.sourceKind==='Original concept/scenario') ||
     (ui.mode==='supplemental'&&q.origin==='supplemental')
   )); };
-  const labels = { overview:'প্রস্তুতি', practice:'MCQ অনুশীলন', archive:'বিগত প্রশ্নোত্তর', mock:'১৫০ নম্বরের মডেল টেস্ট',goal:'২৫০+ লক্ষ্য ও ভাইভা' };
+  const labels = { overview:'প্রস্তুতি', practice:'MCQ অনুশীলন', revision:'শেষ ৫ / ১০ দিন', archive:'বিগত প্রশ্নোত্তর', mock:'১৫০ নম্বরের মডেল টেস্ট',goal:'২৫০+ লক্ষ্য ও ভাইভা' };
   function overview() {
     const s=state(), rows=practiceStats(s), total=rows.reduce((a,x)=>a+x.attempted,0), correct=rows.reduce((a,x)=>a+x.correct,0);
     const written=BCS52_QUESTIONS.filter(q=>q.subject!=='iq').length;
 
     return `<div class="stats-grid compact-stats">${stat('পাঁচ বিষয়ের MCQ',count(written),'আলাদা ১,০০০ বুদ্ধিমত্তা অনুশীলন')}${stat('IQ সহ অনুশীলিত',count(total),`${count(BCS52_QUESTIONS.length-total)} বাকি`)}${stat('অনুশীলনের নির্ভুলতা',total?`${pct(correct,total)}%`:'—',`${correct}/${total} সঠিক`)}${stat('মডেল টেস্ট',s.attempts.length, 'স্বতন্ত্র পরীক্ষার ইতিহাস')}</div>
+      <div class="s52-start mb"><div><h3>শেষ ৫ বা ১০ দিনের রিভিশন</h3><span>প্রতিদিন ৫০টি বাছাই করা প্রশ্ন। শেষ দিন ভুল ও চিহ্নিত প্রশ্নসহ ৩০টি আবার পড়ুন।</span></div><div class="heading-actions">${btn(s.revision?'চালিয়ে যান · দিন '+(s.revision.day+1).toLocaleString('bn-BD'):'রিভিশন শুরু →','tab','data-id="revision"','primary')}</div></div>
       <div class="s52-start mb"><div><h3>বিগত প্রশ্ন থেকে অনুশীলন</h3><span>১০ম–৫১তমের নির্বাচিত প্রশ্নোত্তর একই পাতায় পড়ুন। নিজের অগ্রগতি রাখতে বিষয় বেছে নিন।</span></div><div class="heading-actions">${btn('প্রশ্নোত্তর পড়ুন','tab','data-id="archive"','soft')}${btn('অনুশীলন শুরু →','subject','data-id="bangla"','primary')}</div></div>
       <section class="panel mb"><div class="panel-header"><div><h3>সরকারি পরীক্ষার কাঠামো</h3><p class="panel-subtitle">২৯ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তি অনুযায়ী</p></div><a class="button small" href="${BCS52_SOURCE}" target="_blank" rel="noopener noreferrer">বিজ্ঞপ্তি PDF ↗</a></div>
       <div class="topic-chip"><span>পাঁচটি বিষয়ের MCQ</span><strong>১৫০ নম্বর · ৯০ মিনিট</strong></div><div class="topic-chip"><span>ভুল উত্তরে</span><strong>−০.৫০ নম্বর</strong></div><div class="topic-chip"><span>মৌখিক / বুদ্ধিমত্তা</span><strong>১০০ / ৫০ নম্বর</strong></div><p class="side-tip">সম্ভাব্য MCQ: মার্চ ২০২৭, তারিখ চূড়ান্ত নয়। নিচের অধ্যায়গুলো সাধারণ বিসিএসের ভিত্তিতে প্রস্তুতির নির্দেশনা; বিশেষ বিসিএসের চূড়ান্ত বিস্তারিত সিলেবাসের সঙ্গে মিলিয়ে নিন।</p></section>
@@ -106,9 +108,16 @@ export function createBcs52View({ getState, save, rerender, notify }) {
     }
     return `<div class="section-grid"><section class="panel"><h3>৫২তম বিসিএস পূর্ণাঙ্গ মডেল টেস্ট</h3><p class="side-tip">বাংলা, ইংরেজি, বাংলাদেশ, আন্তর্জাতিক ও গাণিতিক যুক্তি—প্রতি বিষয়ে ঠিক ৩০টি। IQ আলাদা অনুশীলন, এই MCQ মকে অন্তর্ভুক্ত নয়।</p><div class="topic-chip"><span>প্রশ্ন / সময়</span><strong>১৫০ / ৯০ মিনিট</strong></div><div class="topic-chip"><span>সঠিক / ভুল</span><strong>+১ / −০.৫০</strong></div><div class="topic-chip"><span>অনুত্তরিত</span><strong>০</strong></div>${btn('মডেল টেস্ট শুরু করুন →','start','','primary full mt')}<p class="side-tip mt">নিজস্ব practice bank; official previous question paper নয়, সাফল্যের নিশ্চয়তা নয়।</p></section><aside class="panel"><h3>আগের পরীক্ষার ফল</h3>${s.attempts.length?s.attempts.map(a=>`<div class="attempt-row"><div><strong>${scoreBcs52(a.ids,a.answers).net}/150</strong><br><small>${h(a.at.slice(0,10))}</small></div>${btn('Review','review',`data-id="${h(a.id)}"`,'small')}</div>`).join(''):'<p class="side-tip mt">এখনো কোনো মডেল টেস্ট দেওয়া হয়নি।</p>'}</aside></div>`;
   }
-  function render(){const s=state();return `<div class="page-heading"><div><h1>৫২তম বিসিএস প্রস্তুতি</h1><p>বিশেষ বিসিএস–২০২৬ · বিষয়ভিত্তিক অনুশীলন, সিলেবাস ও ১৫০ নম্বরের টাইমড মক</p></div></div><div class="job-category-tabs" role="group" aria-label="BCS preparation section">${Object.entries(labels).map(([id,label])=>btn(label,'tab',`data-id="${id}" aria-pressed="${ui.tab===id}"`,ui.tab===id?'selected':'soft')).join('')}</div>${ui.tab==='archive'?archive(ui,btn,getState().previousQuestions):ui.tab==='goal'?goalPanel(ui,s,btn):ui.tab==='practice'?practice():ui.tab==='mock'?mock():overview()}`}
+  function render(){const s=state();return `<div class="page-heading"><div><h1>৫২তম বিসিএস প্রস্তুতি</h1><p>বিশেষ বিসিএস–২০২৬ · বিষয়ভিত্তিক অনুশীলন, সিলেবাস ও ১৫০ নম্বরের টাইমড মক</p></div></div><div class="job-category-tabs" role="group" aria-label="BCS preparation section">${Object.entries(labels).map(([id,label])=>btn(label,'tab',`data-id="${id}" aria-pressed="${ui.tab===id}"`,ui.tab===id?'selected':'soft')).join('')}</div>${ui.tab==='revision'?revisionPanel(s,btn,ordinal):ui.tab==='archive'?archive(ui,btn,getState().previousQuestions):ui.tab==='goal'?goalPanel(ui,s,btn):ui.tab==='practice'?practice():ui.tab==='mock'?mock():overview()}`}
   function click(action, dataset={}){
     const s=state(), id=dataset.id,index=Number(dataset.index),m=s.mock;
+    if(action.startsWith('rev-')&&ui.tab==='revision'){
+      revisionAction(s,action.slice(4),dataset);
+      update();
+      if(action==='rev-move')globalThis.document?.getElementById('rv-card')?.scrollIntoView?.({block:'start'});
+      return;
+    }
+    if(action==='tab'&&id==='revision')s.revision??=makeRevision(s);
     if(action==='jump'){jump(dataset.value??document.getElementById('s52-jump').value);return;}
     if(action==='read'){ui.read=!ui.read;update();return;}
     if(action==='reset-reading'){Object.assign(ui,{lookup:'',area:0,exam:0,page:0,repeats:false});update();return;}
