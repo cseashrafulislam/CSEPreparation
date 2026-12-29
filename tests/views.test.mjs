@@ -28,7 +28,7 @@ test("every built-in route renders without a browser dependency", async () => {
     globalThis.location = { hash: "#dashboard", protocol: "http:", hostname: "test.invalid" };
     globalThis.localStorage = { getItem: () => null, setItem() {} };
     await import("../public/app.js");
-    for (const name of ["dashboard", "circulars", "academy", "practice", "lab", "written", "syllabus", "mock", "analytics", "notes"]) {
+    for (const name of ["dashboard", "circulars", "academy", "practice", "lab", "written", "syllabus", "mock", "analytics", "bcs52", "notes"]) {
       globalThis.location.hash = `#${name}`;
       listeners["window:hashchange"]();
       assert.ok(element("app").innerHTML.length > 300, `Empty ${name} page`);
@@ -37,6 +37,13 @@ test("every built-in route renders without a browser dependency", async () => {
     const click = (action, id, other = {}) => listeners.click({
       target: { id: "", matches: () => false, closest: () => ({ dataset: { action, id, ...other } }) }
     });
+    globalThis.location.hash = "#bcs52";
+    listeners["window:hashchange"]();
+    assert.match(element("app").innerHTML, /৫২তম বিসিএস প্রস্তুতি/);
+    click("bcs52-subject", "bangla");
+    assert.match(element("app").innerHTML, /MCQ অনুশীলন/);
+    click("bcs52-tab", "mock");
+    assert.match(element("app").innerHTML, /১৫০ প্রশ্ন|১৫০ নম্বর|মডেল টেস্ট/);
     globalThis.location.hash = "#academy";
     listeners["window:hashchange"]();
     assert.match(element("app").innerHTML, /Data Structures/);

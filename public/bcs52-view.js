@@ -1,0 +1,94 @@
+import { escapeHtml as h } from './core.js';
+import { BCS52_SOURCE, BCS52_EXAM, BCS52_SUBJECTS, BCS52_QUESTIONS, BCS52_BY_ID } from './data/bcs52.js';
+import { createBcs52Mock, bcs52SecondsLeft, scoreBcs52, normalizeBcs52, practiceStats } from './bcs52-core.js';
+
+const subjectLabel = id => BCS52_SUBJECTS.find(s=>s.id===id)?.label || '';
+const pct = (n,d) => d ? Math.round(n*100/d) : 0;
+const count = n => n.toLocaleString('en-US');
+const time = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+const btn = (label,action,extra='',className='') => `<button type="button" class="button ${className}" data-action="bcs52-${action}" ${extra}>${label}</button>`;
+const stat = (label,value,detail) => `<article class="stat"><div class="stat-head">${label}</div><div class="stat-value">${value}</div><div class="stat-foot">${detail}</div></article>`;
+
+export function createBcs52View({ getState, save, rerender, notify }) {
+  const ui = { tab:'overview', subject:'bangla', subtopic:'all', mode:'all', index:0, review:null };
+  let owner = null, data = null;
+  const state = () => {
+    const next = getState();
+    if (owner !== next || data !== next.bcs52) { owner=next; data=normalizeBcs52(next.bcs52); next.bcs52=data; }
+    return data;
+  };
+  const update = () => { save(); rerender(); };
+  const selectedPool = () => { const s=state(); return BCS52_QUESTIONS.filter(q => q.subject===ui.subject && (ui.subtopic==='all'||q.subtopic===ui.subtopic) && (
+    ui.mode==='all' || (ui.mode==='unseen'&&!Object.hasOwn(s.practice,q.id)) ||
+    (ui.mode==='wrong'&&Object.hasOwn(s.practice,q.id)&&s.practice[q.id]!==q.answer) ||
+    (ui.mode==='bookmarks'&&s.bookmarks.includes(q.id)) || (ui.mode==='authored'&&q.sourceKind==='Original concept/scenario') ||
+    (ui.mode==='supplemental'&&q.origin==='supplemental')
+  )); };
+  const labels = { overview:'পরিকল্পনা ও সিলেবাস', practice:'MCQ অনুশীলন', mock:'১৫০ নম্বরের মডেল টেস্ট' };
+  function overview() {
+    const s=state(), rows=practiceStats(s), total=rows.reduce((a,x)=>a+x.attempted,0), correct=rows.reduce((a,x)=>a+x.correct,0);
+    const supplemental=BCS52_QUESTIONS.filter(q=>q.origin==='supplemental').length;
+    const independent=BCS52_QUESTIONS.filter(q=>q.sourceKind==='Original concept/scenario').length;
+    return `<div class="stats-grid compact-stats">${stat('BCS প্রস্তুতি ব্যাংক',count(BCS52_QUESTIONS.length),`${count(supplemental)} নতুন অনুশীলন সহ`)}${stat('অনুশীলিত প্রশ্ন',count(total),`${count(BCS52_QUESTIONS.length-total)} বাকি`)}${stat('অনুশীলনের নির্ভুলতা',total?`${pct(correct,total)}%`:'—',`${correct}/${total} সঠিক`)}${stat('মডেল টেস্ট',s.attempts.length, 'স্বতন্ত্র পরীক্ষার ইতিহাস')}</div>
+      <section class="panel mb"><div class="panel-header"><div><h3>সরকারি পরীক্ষার কাঠামো</h3><p class="panel-subtitle">২৯ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তি অনুযায়ী</p></div><a class="button small" href="${BCS52_SOURCE}" target="_blank" rel="noopener noreferrer">বিজ্ঞপ্তি PDF ↗</a></div>
+      <div class="topic-chip"><span>পাঁচটি বিষয়ের MCQ</span><strong>১৫০ নম্বর · ৯০ মিনিট</strong></div><div class="topic-chip"><span>ভুল উত্তরে</span><strong>−০.৫০ নম্বর</strong></div><div class="topic-chip"><span>মৌখিক / বুদ্ধিমত্তা</span><strong>১০০ / ৫০ নম্বর</strong></div><p class="side-tip">সম্ভাব্য MCQ: মার্চ ২০২৭, তারিখ চূড়ান্ত নয়। নিচের অধ্যায়গুলো সাধারণ বিসিএসের ভিত্তিতে প্রস্তুতির নির্দেশনা; বিশেষ বিসিএসের চূড়ান্ত বিস্তারিত সিলেবাসের সঙ্গে মিলিয়ে নিন।</p></section>
+      <section class="panel mb"><h3>বিষয়ভিত্তিক অগ্রগতি</h3><p class="side-tip">${count(independent)} মূল concept/scenario prompts, বাকি structured recall ও numerical variants। এগুলো অফিসিয়াল পূর্ববর্তী প্রশ্ন নয়। একই প্রশ্ন পুনরায় অনুশীলন করলে নতুন প্রশ্ন হিসেবে গণনা হয় না।</p><div class="unit-grid">${rows.map(r=>`<article class="unit-card ${s.completed.includes(r.id)?'done':''}"><div class="unit-header"><span class="badge">${r.marks?`${r.marks} নম্বর`:'আলাদা IQ practice'}</span><span class="subtle">${count(r.attempted)}/${count(r.total)} · ${r.attempted?pct(r.correct,r.attempted)+'% accuracy':'—'}</span></div><h3>${h(r.label)}</h3><div class="progress-track"><div class="progress-fill" style="width:${pct(r.attempted,r.total)}%"></div></div><div class="unit-detail"><ul>${r.topics.map(t=>`<li>${h(t)}</li>`).join('')}</ul><p class="side-tip">প্রস্তাবিত অনুশীলন-টার্গেট ${count(r.target)} (পুনরাবৃত্তি সহ); এখানে ${count(r.total)}টি উপলব্ধ।</p></div><div class="unit-actions">${btn('MCQ শুরু →','subject',`data-id="${r.id}"`,'small primary')}${btn(s.completed.includes(r.id)?'✓ Checklist complete':'✓ Mark studied','complete',`data-id="${r.id}"`,'small soft')}</div></article>`).join('')}</div></section>
+      <section class="panel"><h3>৬০ দিনের রোডম্যাপ</h3><p class="side-tip">প্রতিদিন নতুন প্রশ্ন ও ভুল প্রশ্নের রিভিশন; পরিকল্পিত মোট ১৫,০০০ অনুশীলন মানে ১৫,০০০ স্বতন্ত্র প্রশ্ন নয়।</p><div class="topic-chip"><span>দিন ১–৩০</span><strong>প্রতিদিন ৫ বিষয়ের ভিত্তি + অনুশীলন</strong></div><div class="topic-chip"><span>দিন ৩১–৪৫</span><strong>অধ্যায়ভিত্তিক দুর্বলতা + IQ</strong></div><div class="topic-chip"><span>দিন ৪৬–৬০</span><strong>৯০ মিনিটের মক + ভুলের রিভিশন</strong></div><p class="side-tip">সাম্প্রতিক জাতীয় ও আন্তর্জাতিক ঘটনাবলি সরকারি/নির্ভরযোগ্য হালনাগাদ উৎস থেকে পড়ুন; এই offline bank-এ live current affairs দাবি করা হচ্ছে না।</p></section>`;
+  }
+  function practice() {
+    const s=state(), pool=selectedPool(); ui.index=Math.min(Math.max(0,ui.index),Math.max(0,pool.length-1));
+    const q=pool[ui.index]; const selected=q?s.practice[q.id]:undefined; const answered=selected!==undefined;
+    const controls=`<div class="toolbar"><label class="form-field"><span class="subtle">বিষয়</span><select id="bcs52-subject" class="select">${BCS52_SUBJECTS.map(x=>`<option value="${x.id}" ${ui.subject===x.id?'selected':''}>${h(x.label)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">অধ্যায়</span><select id="bcs52-subtopic" class="select"><option value="all">সব অধ্যায়</option>${[...new Set(BCS52_QUESTIONS.filter(q=>q.subject===ui.subject).map(q=>q.subtopic))].map(x=>`<option value="${h(x)}" ${ui.subtopic===x?'selected':''}>${h(x)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">ফিল্টার</span><select id="bcs52-mode" class="select">${[['all','সব প্রশ্ন'],['unseen','নতুন প্রশ্ন'],['wrong','ভুল উত্তর'],['bookmarks','বুকমার্ক'],['authored','মূল concept প্রশ্ন'],['supplemental','BCS 52 নতুন সংযোজন']].map(([id,label])=>`<option value="${id}" ${ui.mode===id?'selected':''}>${label}</option>`).join('')}</select></label><span class="badge">${count(pool.length)} প্রশ্ন</span></div>`;
+    if(!q) return `${controls}<div class="empty"><strong>এই ফিল্টারে প্রশ্ন নেই</strong><p>অন্য বিষয় বা ফিল্টার নির্বাচন করুন।</p></div>`;
+    const options=q.options.map((x,i)=>`<button type="button" class="option ${answered?(i===q.answer?'correct':i===selected?'wrong':''):''}" data-action="bcs52-answer" data-id="${h(q.id)}" data-index="${i}" ${answered?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span>${h(x)}</span></button>`).join('');
+    // Feedback remains on screen, even if an answer changes filter membership.
+    return `${controls}<article class="question-card"><div class="question-top"><span class="badge">${h(subjectLabel(q.subject))} · ${h(q.subtopic||'')}</span>${btn(s.bookmarks.includes(q.id)?'★ বুকমার্ক করা':'☆ বুকমার্ক','bookmark',`data-id="${h(q.id)}"`,'small soft')}</div><p class="caption">${h(q.sourceKind)} · ${q.origin==='existing'?'বিদ্যমান প্রশ্ন ব্যাংক':'BCS 52 supplemental'}</p><h2>${h(q.prompt)}</h2><div class="options">${options}</div>${answered?`<div class="explanation ${selected===q.answer?'':'wrong'}"><strong>${selected===q.answer?'সঠিক উত্তর':'সঠিক উত্তর: '+h(q.options[q.answer])}</strong><p>${h(q.bn)}</p>${q.explain!==q.bn?`<p>${h(q.explain)}</p>`:''}</div>`:''}<div class="question-bottom"><span class="counter">${ui.index+1}/${pool.length}</span><div class="heading-actions">${btn('← আগের','prev',ui.index===0?'disabled':'')}${answered?btn('আবার চেষ্টা','retry',`data-id="${h(q.id)}"`,'soft'):''}${btn('পরের প্রশ্ন →','next',ui.index===pool.length-1?'disabled':'','primary')}</div></div></article>`;
+  }
+  function finish(expired=false) {
+    const s=state(); if(!s.mock)return;
+    const attempt={ id:`bcs52-attempt-${Date.now()}`,at:new Date().toISOString(),ids:[...s.mock.ids],answers:{...s.mock.answers},expired };
+    s.attempts=[attempt,...s.attempts].slice(0,30); s.mock=null; ui.review=attempt.id; update(); notify(expired?'সময় শেষ; ফল প্রস্তুত।':'BCS মডেল টেস্ট জমা হয়েছে।');
+  }
+  function mock() {
+    const s=state(), m=s.mock;
+    if(m && bcs52SecondsLeft(m)===0){queueMicrotask(()=>{if(state().mock===m)finish(true)});return '<div class="panel">সময় শেষ; ফল প্রস্তুত হচ্ছে…</div>'}
+    if(m){const q=BCS52_BY_ID.get(m.ids[m.index]);const selected=m.answers[q.id];
+      return `<div class="mock-status"><span class="badge">BCS 52 mock · ১৫০ প্রশ্ন</span><span class="timer" id="bcs52-clock">${time(bcs52SecondsLeft(m))}</span><span class="muted">${Object.keys(m.answers).length}/150 answered</span>${btn('বাতিল করুন','discard','','small danger')}</div><div class="learning-layout"><article class="question-card"><div class="question-top"><span class="badge">${h(subjectLabel(q.subject))}</span><span class="counter">প্রশ্ন ${m.index+1}/১৫০</span></div><h2>${h(q.prompt)}</h2><div class="options">${q.options.map((x,i)=>`<button class="option ${selected===i?'chosen':''}" data-action="bcs52-mock-answer" data-index="${i}"><span class="letter">${'ABCD'[i]}</span><span>${h(x)}</span></button>`).join('')}</div><div class="question-bottom"><div class="heading-actions">${btn('← আগের','mock-prev',m.index===0?'disabled':'')}${btn('পরের →','mock-next',m.index===149?'disabled':'')}${btn('উত্তর মুছুন','clear','', 'soft')}${btn('জমা দিন','submit','','primary')}</div></div></article><aside class="panel"><h3>প্রশ্ন তালিকা</h3><div class="mock-palette">${m.ids.map((id,i)=>`<button class="palette-button ${i===m.index?'active':''} ${Object.hasOwn(m.answers,id)?'answered':''}" data-action="bcs52-mock-jump" data-index="${i}" aria-label="প্রশ্ন ${i+1}">${i+1}</button>`).join('')}</div><p class="side-tip mt">নেভিগেশন বা রিফ্রেশেও নির্ধারিত সময় চলতে থাকবে।</p></aside></div>`;
+    }
+    const recent=s.attempts.find(a=>a.id===ui.review);
+    if(recent){const result=scoreBcs52(recent.ids,recent.answers);
+      return `<div class="result-banner"><strong>Net ${result.net}/150</strong><p>${result.correct} সঠিক · ${result.wrong} ভুল · ${result.skipped} অনুত্তরিত · ভুলে −০.৫০</p></div><div class="heading-actions mb">${btn('নতুন মডেল টেস্ট','new','','primary')}${btn('ইতিহাস','history')}</div><section class="panel mb"><h3>বিষয়ভিত্তিক ফলাফল</h3><div class="analytics-table"><div class="analytics-head"><strong>বিষয়</strong><span>সঠিক</span><span>ভুল</span><span>Net</span></div>${Object.entries(result.groups).map(([id,g])=>`<div class="analytics-row"><strong>${h(subjectLabel(id))}</strong><span>${g.correct}/${g.total}</span><span>${g.wrong}</span><span>${g.net}</span></div>`).join('')}</div></section><section class="panel"><h3>উত্তর ও ব্যাখ্যা</h3>${recent.ids.map((id,i)=>{const q=BCS52_BY_ID.get(id),chosen=recent.answers[id],correct=chosen===q.answer;return `<div class="review-item"><span class="badge ${correct?'open':'review'}">Q${i+1} · ${correct?'Correct':chosen===undefined?'Skipped':'Wrong'}</span><p><strong>${h(q.prompt)}</strong></p><p>আপনার উত্তর: ${chosen===undefined?'অনুত্তরিত':h(q.options[chosen])}</p><p>সঠিক: <strong>${h(q.options[q.answer])}</strong></p><p class="muted">${h(q.bn)}</p></div>`}).join('')}</section>`;
+    }
+    return `<div class="section-grid"><section class="panel"><h3>৫২তম বিসিএস পূর্ণাঙ্গ মডেল টেস্ট</h3><p class="side-tip">বাংলা, ইংরেজি, বাংলাদেশ, আন্তর্জাতিক ও গাণিতিক যুক্তি—প্রতি বিষয়ে ঠিক ৩০টি। IQ আলাদা অনুশীলন, এই MCQ মকে অন্তর্ভুক্ত নয়।</p><div class="topic-chip"><span>প্রশ্ন / সময়</span><strong>১৫০ / ৯০ মিনিট</strong></div><div class="topic-chip"><span>সঠিক / ভুল</span><strong>+১ / −০.৫০</strong></div><div class="topic-chip"><span>অনুত্তরিত</span><strong>০</strong></div>${btn('মডেল টেস্ট শুরু করুন →','start','','primary full mt')}<p class="side-tip mt">নিজস্ব practice bank; official previous question paper নয়, সাফল্যের নিশ্চয়তা নয়।</p></section><aside class="panel"><h3>আগের পরীক্ষার ফল</h3>${s.attempts.length?s.attempts.map(a=>`<div class="attempt-row"><div><strong>${scoreBcs52(a.ids,a.answers).net}/150</strong><br><small>${h(a.at.slice(0,10))}</small></div>${btn('Review','review',`data-id="${h(a.id)}"`,'small')}</div>`).join(''):'<p class="side-tip mt">এখনো কোনো মডেল টেস্ট দেওয়া হয়নি।</p>'}</aside></div>`;
+  }
+  function render(){state();return `<div class="page-heading"><div><h1>৫২তম বিসিএস প্রস্তুতি</h1><p>বিশেষ বিসিএস–২০২৬ · বিষয়ভিত্তিক অনুশীলন, সিলেবাস ও ১৫০ নম্বরের টাইমড মক</p></div></div><div class="job-category-tabs" role="group" aria-label="BCS preparation section">${Object.entries(labels).map(([id,label])=>btn(label,'tab',`data-id="${id}" aria-pressed="${ui.tab===id}"`,ui.tab===id?'selected':'soft')).join('')}</div>${ui.tab==='practice'?practice():ui.tab==='mock'?mock():overview()}`}
+  function click(action, dataset={}){
+    const s=state(), id=dataset.id,index=Number(dataset.index),m=s.mock;
+    if(action==='tab'&&Object.hasOwn(labels,id)){ui.tab=id;rerender();return;}
+    if(action==='subject'&&BCS52_SUBJECTS.some(x=>x.id===id)){ui.subject=id;ui.subtopic='all';ui.mode='all';ui.index=0;ui.tab='practice';rerender();return;}
+    if(action==='complete'&&BCS52_SUBJECTS.some(x=>x.id===id)){s.completed=s.completed.includes(id)?s.completed.filter(x=>x!==id):[...s.completed,id];update();return;}
+    if(action==='bookmark'&&BCS52_BY_ID.has(id)){s.bookmarks=s.bookmarks.includes(id)?s.bookmarks.filter(x=>x!==id):[...s.bookmarks,id];update();return;}
+    if(action==='answer'&&selectedPool()[ui.index]?.id===id&&Number.isInteger(index)&&index>=0&&index<4&&!Object.hasOwn(s.practice,id)){
+      s.practice[id]=index;
+      // If the current answer would disappear from a filtered list, retain it
+      // in All mode so the learner can read feedback before moving on.
+      if(ui.mode==='unseen'||(ui.mode==='wrong'&&index===BCS52_BY_ID.get(id).answer)){ui.mode='all';ui.index=selectedPool().findIndex(q=>q.id===id);}
+      update();return;
+    }
+    if(action==='retry'&&BCS52_BY_ID.has(id)){delete s.practice[id];if(ui.mode==='wrong'){ui.mode='all';ui.index=selectedPool().findIndex(q=>q.id===id);}update();return;}
+    if(action==='next'||action==='prev'){ui.index+=action==='next'?1:-1;rerender();return;}
+    if(action==='start'&&!m){s.mock=createBcs52Mock();ui.review=null;update();return;}
+    if(m&&bcs52SecondsLeft(m)===0&&(action.startsWith('mock-')||['clear','submit','discard'].includes(action))){finish(true);return;}
+    if(action==='mock-answer'&&m&&Number.isInteger(index)&&index>=0&&index<4){m.answers[m.ids[m.index]]=index;update();return;}
+    if(action==='mock-jump'&&m&&Number.isInteger(index)&&index>=0&&index<150){m.index=index;update();return;}
+    if((action==='mock-prev'||action==='mock-next')&&m){m.index=Math.min(149,Math.max(0,m.index+(action==='mock-next'?1:-1)));update();return;}
+    if(action==='clear'&&m){delete m.answers[m.ids[m.index]];update();return;}
+    if(action==='submit'&&m){if(confirm('৫২তম বিসিএস মডেল টেস্ট জমা দেবেন?'))finish(bcs52SecondsLeft(m)===0);return;}
+    if(action==='discard'&&m){if(confirm('চলমান BCS মক বাতিল করবেন?')){s.mock=null;update();}return;}
+    if(action==='review'&&s.attempts.some(a=>a.id===id)){ui.review=id;rerender();return;}
+    if(action==='new'||action==='history'){ui.review=null;rerender();}
+  }
+  function change(id,value){if(id==='bcs52-subject'&&BCS52_SUBJECTS.some(x=>x.id===value)){ui.subject=value;ui.subtopic='all';ui.index=0;rerender();return true;}if(id==='bcs52-subtopic'&&(value==='all'||BCS52_QUESTIONS.some(q=>q.subject===ui.subject&&q.subtopic===value))){ui.subtopic=value;ui.index=0;rerender();return true;}if(id==='bcs52-mode'&&['all','unseen','wrong','bookmarks','authored','supplemental'].includes(value)){ui.mode=value;ui.index=0;rerender();return true;}return false;}
+  function tick(el){const m=state().mock;if(!m||ui.tab!=='mock')return;const seconds=bcs52SecondsLeft(m);if(el){el.textContent=time(seconds);el.classList.toggle('danger',seconds<=60);}if(seconds===0)finish(true);}
+  return { render, click, change, tick, hasActiveMock:()=>ui.tab==='mock'&&Boolean(state().mock) };
+}

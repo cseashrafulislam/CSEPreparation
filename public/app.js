@@ -7,6 +7,7 @@ import { MASTER_NOTES } from "./data/master-notes.js";
 import { LABS, LAB_KINDS } from "./data/labs.js";
 import { nextReview, dueQuestionIds, topicAnalytics, recommendedTopics, createBalancedMock, scoreWithPenalty, mockTopicBreakdown } from "./preparation-core.js";
 import { mergePrevious, PREVIOUS_TEMPLATE } from "./previous-core.js";
+import { createBcs52View } from "./bcs52-view.js";
 
 const questionsById = new Map(questions.map(q => [q.id, q]));
 const labsById = new Map(LABS.map(lab => [lab.id, lab]));
@@ -24,9 +25,9 @@ const ui = {
 };
 let timerHandle = null;
 let toastHandle = null;
-const routes = new Set(["dashboard", "circulars", "academy", "practice", "lab", "written", "previous", "syllabus", "mock", "analytics", "notes"]);
+const routes = new Set(["dashboard", "circulars", "academy", "practice", "lab", "written", "previous", "syllabus", "mock", "analytics", "notes", "bcs52"]);
 const routeNames = {
-  dashboard: "ড্যাশবোর্ড", circulars: "চাকরির সার্কুলার", practice: "MCQ প্র্যাকটিস",
+  bcs52: "৫২তম বিসিএস প্রস্তুতি", dashboard: "ড্যাশবোর্ড", circulars: "চাকরির সার্কুলার", practice: "MCQ প্র্যাকটিস",
   academy: "বিষয়ভিত্তিক পড়াশোনা", lab: "Coding & SQL Lab", analytics: "অগ্রগতি ও দুর্বলতা",
   written: "Written প্রস্তুতি", previous: "বিগত পরীক্ষার আর্কাইভ", syllabus: "পরীক্ষার রোডম্যাপ", mock: "মডেল টেস্ট", notes: "নোট ও ব্যাকআপ"
 };
@@ -35,6 +36,7 @@ const labelDate = iso => new Intl.DateTimeFormat("bn-BD", { day: "numeric", mont
 const percent = (a, b) => b > 0 ? Math.round(a * 100 / b) : 0;
 const save = () => { if (!saveState(state)) toast("স্টোরেজে সেভ হয়নি। এখনই ব্যাকআপ নিয়ে রাখুন।"); };
 const notice = count => count === 1 ? "১টি" : `${count}টি`;
+const bcs52View = createBcs52View({ getState: () => state, save, rerender: render, notify: toast });
 
 function toast(message) {
   const element = byId("toast");
@@ -585,9 +587,12 @@ function render() {
     if (link.dataset.nav === current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  const views = { dashboard: renderDashboard, circulars: renderCirculars, academy: renderAcademy, practice: renderPractice, lab: renderLab, written: renderWritten, previous: renderPrevious, syllabus: renderSyllabus, mock: renderMock, analytics: renderAnalytics, notes: renderNotes };
+  const views = { bcs52: bcs52View.render, dashboard: renderDashboard, circulars: renderCirculars, academy: renderAcademy, practice: renderPractice, lab: renderLab, written: renderWritten, previous: renderPrevious, syllabus: renderSyllabus, mock: renderMock, analytics: renderAnalytics, notes: renderNotes };
   byId("app").innerHTML = views[current]();
   applyTheme();
+  if (current === "bcs52" && bcs52View.hasActiveMock()) {
+    timerHandle = setInterval(() => bcs52View.tick(byId("bcs52-clock")), 1000);
+  }
   if (current === "mock" && state.activeMock) {
     timerHandle = setInterval(() => {
       const remaining = mockSecondsLeft();
@@ -651,6 +656,9 @@ document.addEventListener("click", event => {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const action = button.dataset.action;
+  if (route() === "bcs52" && action.startsWith("bcs52-")) {
+    bcs52View.click(action.slice("bcs52-".length), button.dataset); return;
+  }
   const id = button.dataset.id;
   const index = Number(button.dataset.index);
   if (action === "job-category") {
@@ -802,6 +810,7 @@ document.addEventListener("input", event => {
 document.addEventListener("change", event => {
   const element = event.target;
   const id = element.id;
+  if (route() === "bcs52" && bcs52View.change(id, element.value)) return;
   if (id === "job-sector") { ui.jobSector = element.value; render(); }
   if (id === "job-filter") { ui.jobStatus = element.value; render(); }
   if (id === "show-expired") { ui.showExpired = element.checked; render(); }
