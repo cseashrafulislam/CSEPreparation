@@ -12,42 +12,82 @@ const btn = (label,action,extra='',className='') => `<button type="button" class
 const stat = (label,value,detail) => `<article class="stat"><div class="stat-head">${label}</div><div class="stat-value">${value}</div><div class="stat-foot">${detail}</div></article>`;
 
 export function createBcs52View({ getState, save, rerender, notify }) {
-  const ui = { tab:'overview', subject:'bangla', subtopic:'all', mode:'all', index:0, review:null, exam:0, area:0, repeats:false, page:0, lookup:"", back:[], goal:[130,82,40] };
+  const initial = { tab:'overview', subject:'bangla', subtopic:'all', mode:'all', index:0, review:null, exam:0, area:0, repeats:false, page:0, lookup:"", back:[], goal:[130,82,40] };
+  const ui={...initial};
+  const groups=new Map(BCS52_SUBJECTS.map(({id})=>[id,BCS52_QUESTIONS.filter(q=>q.subject===id)]));
+  const ordinal=new Map([...groups.values()].flatMap(list=>list.map((q,i)=>[q.id,i+1])));
   let owner = null, data = null;
   const state = () => {
     const next = getState();
-    if (owner !== next || data !== next.bcs52) { owner=next; data=normalizeBcs52(next.bcs52); next.bcs52=data; }
+    if (owner !== next || data !== next.bcs52) { owner=next; data=normalizeBcs52(next.bcs52); next.bcs52=data;
+      Object.assign(ui,initial,data.last,{back:[]});
+      const target=data.last.card||data.positions[ui.subject];
+      if(target)ui.index=Math.max(0,selectedPool().findIndex(q=>q.id===target));
+    }
     return data;
   };
-  const update = () => { save(); rerender(); };
+  function update(){
+    const s=state();
+    const {tab,subject,mode,subtopic,read,exam,area,page,repeats,lookup,category}=ui;
+    let card=s.last.card;
+    if(tab==='practice'){
+      const pool=selectedPool();
+      ui.index=Math.max(0,Math.min(ui.index,pool.length-1));
+      card=pool[ui.index]?.id;
+      if(card&&mode==='all'&&subtopic==='all'&&!ui.back.length)s.positions[subject]=card;
+    }
+    s.last={tab,subject,mode,subtopic,card,read,exam,area,page,repeats,lookup,category};
+    save();rerender();
+  }
+  function resume(subject){
+    const saved=state().positions[subject];
+    Object.assign(ui,{tab:'practice',subject,subtopic:'all',mode:'all',index:(ordinal.get(saved)||1)-1,back:[]});
+    update();
+  }
+  function jump(raw){
+    const digits=String(raw).trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+    const total=groups.get(ui.subject).length;
+    if(!/^\d+$/.test(digits)||Number(digits)<1||Number(digits)>total){
+      notify('১ থেকে '+total.toLocaleString('bn-BD')+' পর্যন্ত একটি পূর্ণ প্রশ্ন নম্বর দিন।');return;
+    }
+    Object.assign(ui,{mode:'all',subtopic:'all',back:[],index:Number(digits)-1});
+    update();
+  }
   const selectedPool = () => { const s=state(),bookmarks=new Set(s.bookmarks); return BCS52_QUESTIONS.filter(q => q.subject===ui.subject && (ui.subtopic==='all'||q.subtopic===ui.subtopic) && (
     ui.mode==='all' || (ui.mode==='linked'&&linked(q)) || (ui.mode==='unseen'&&!Object.hasOwn(s.practice,q.id)) ||
     (ui.mode==='wrong'&&Object.hasOwn(s.practice,q.id)&&s.practice[q.id]!==q.answer) ||
     (ui.mode==='bookmarks'&&bookmarks.has(q.id)) || (ui.mode==='authored'&&q.sourceKind==='Original concept/scenario') ||
     (ui.mode==='supplemental'&&q.origin==='supplemental')
   )); };
-  const labels = { overview:'প্রস্তুতি', practice:'MCQ অনুশীলন', archive:'বিগত প্রশ্ন ও প্যাটার্ন', mock:'১৫০ নম্বরের মডেল টেস্ট',goal:'২৫০+ লক্ষ্য ও ভাইভা' };
+  const labels = { overview:'প্রস্তুতি', practice:'MCQ অনুশীলন', archive:'বিগত প্রশ্নোত্তর', mock:'১৫০ নম্বরের মডেল টেস্ট',goal:'২৫০+ লক্ষ্য ও ভাইভা' };
   function overview() {
     const s=state(), rows=practiceStats(s), total=rows.reduce((a,x)=>a+x.attempted,0), correct=rows.reduce((a,x)=>a+x.correct,0);
     const written=BCS52_QUESTIONS.filter(q=>q.subject!=='iq').length;
 
     return `<div class="stats-grid compact-stats">${stat('পাঁচ বিষয়ের MCQ',count(written),'আলাদা ১,০০০ বুদ্ধিমত্তা অনুশীলন')}${stat('IQ সহ অনুশীলিত',count(total),`${count(BCS52_QUESTIONS.length-total)} বাকি`)}${stat('অনুশীলনের নির্ভুলতা',total?`${pct(correct,total)}%`:'—',`${correct}/${total} সঠিক`)}${stat('মডেল টেস্ট',s.attempts.length, 'স্বতন্ত্র পরীক্ষার ইতিহাস')}</div>
-      <div class="s52-start mb"><div><h3>বিগত প্রশ্ন থেকে অনুশীলন</h3><span>১০ম–৫১তমের প্রশ্নসূচি থেকে অধ্যায় বাছুন। উত্তর দেওয়ার পর একই ধারণার ভিন্ন প্রশ্ন দেখুন।</span></div><div class="heading-actions">${btn('সূচি খুলুন','tab','data-id="archive"','soft')}${btn('অনুশীলন শুরু →','subject','data-id="bangla"','primary')}</div></div>
+      <div class="s52-start mb"><div><h3>বিগত প্রশ্ন থেকে অনুশীলন</h3><span>১০ম–৫১তমের নির্বাচিত প্রশ্নোত্তর একই পাতায় পড়ুন। নিজের অগ্রগতি রাখতে বিষয় বেছে নিন।</span></div><div class="heading-actions">${btn('প্রশ্নোত্তর পড়ুন','tab','data-id="archive"','soft')}${btn('অনুশীলন শুরু →','subject','data-id="bangla"','primary')}</div></div>
       <section class="panel mb"><div class="panel-header"><div><h3>সরকারি পরীক্ষার কাঠামো</h3><p class="panel-subtitle">২৯ ডিসেম্বর ২০২৬-এর বিজ্ঞপ্তি অনুযায়ী</p></div><a class="button small" href="${BCS52_SOURCE}" target="_blank" rel="noopener noreferrer">বিজ্ঞপ্তি PDF ↗</a></div>
       <div class="topic-chip"><span>পাঁচটি বিষয়ের MCQ</span><strong>১৫০ নম্বর · ৯০ মিনিট</strong></div><div class="topic-chip"><span>ভুল উত্তরে</span><strong>−০.৫০ নম্বর</strong></div><div class="topic-chip"><span>মৌখিক / বুদ্ধিমত্তা</span><strong>১০০ / ৫০ নম্বর</strong></div><p class="side-tip">সম্ভাব্য MCQ: মার্চ ২০২৭, তারিখ চূড়ান্ত নয়। নিচের অধ্যায়গুলো সাধারণ বিসিএসের ভিত্তিতে প্রস্তুতির নির্দেশনা; বিশেষ বিসিএসের চূড়ান্ত বিস্তারিত সিলেবাসের সঙ্গে মিলিয়ে নিন।</p></section>
-      <section class="panel mb"><h3>বিষয়ভিত্তিক অগ্রগতি</h3><p class="side-tip">প্রতি বিষয়ে ৩,০০০টি অনুশীলন। একই তথ্য ও সূত্রের ভিন্ন প্রয়োগ আছে। আর্কাইভের প্রশ্নসংখ্যা আলাদা। একই প্রশ্ন পুনরায় অনুশীলন করলে নতুন প্রশ্ন হিসেবে গণনা হয় না।</p><div class="unit-grid">${rows.map(r=>`<article class="unit-card ${s.completed.includes(r.id)?'done':''}"><div class="unit-header"><span class="badge">${r.marks?`${r.marks} নম্বর`:'আলাদা IQ practice'}</span><span class="subtle">${count(r.attempted)}/${count(r.total)} · ${r.attempted?pct(r.correct,r.attempted)+'% accuracy':'—'}</span></div><h3>${h(r.label)}</h3><div class="progress-track"><div class="progress-fill" style="width:${pct(r.attempted,r.total)}%"></div></div><div class="unit-detail"><ul>${r.topics.map(t=>`<li>${h(t)}</li>`).join('')}</ul><p class="side-tip">বাকি ${count(r.total-r.attempted)}টি · ভুল ${count(r.attempted-r.correct)}টি</p></div><div class="unit-actions">${btn('MCQ শুরু →','subject',`data-id="${r.id}"`,'small primary')}${btn(s.completed.includes(r.id)?'✓ Checklist complete':'✓ Mark studied','complete',`data-id="${r.id}"`,'small soft')}</div></article>`).join('')}</div></section>
+      <section class="panel mb"><h3>বিষয়ভিত্তিক অগ্রগতি</h3><p class="side-tip">প্রতি বিষয়ে ৩,০০০টি অনুশীলন। একই তথ্য ও সূত্রের ভিন্ন প্রয়োগ আছে। আর্কাইভের প্রশ্নসংখ্যা আলাদা। একই প্রশ্ন পুনরায় অনুশীলন করলে নতুন প্রশ্ন হিসেবে গণনা হয় না।</p><div class="unit-grid">${rows.map(r=>`<article class="unit-card ${s.completed.includes(r.id)?'done':''}"><div class="unit-header"><span class="badge">${r.marks?`${r.marks} নম্বর`:'আলাদা IQ practice'}</span><span class="subtle">${count(r.attempted)}/${count(r.total)} · ${r.attempted?pct(r.correct,r.attempted)+'% accuracy':'—'}</span></div><h3>${h(r.label)}</h3><div class="progress-track"><div class="progress-fill" style="width:${pct(r.attempted,r.total)}%"></div></div><div class="unit-detail"><ul>${r.topics.map(t=>`<li>${h(t)}</li>`).join('')}</ul><p class="side-tip">বাকি ${count(r.total-r.attempted)}টি · ভুল ${count(r.attempted-r.correct)}টি</p></div><div class="unit-actions">${btn(s.positions[r.id]?'চালিয়ে যান · '+ordinal.get(s.positions[r.id]).toLocaleString('bn-BD'):'MCQ শুরু →','subject',`data-id="${r.id}"`,'small primary')}${btn(s.completed.includes(r.id)?'✓ Checklist complete':'✓ Mark studied','complete',`data-id="${r.id}"`,'small soft')}</div></article>`).join('')}</div></section>
       <section class="panel"><h3>৬০ দিনের রোডম্যাপ</h3><p class="side-tip">প্রতিদিন পাঁচ বিষয় থেকে ৫০টি করে নিলে ৬০ দিনে ১৫,০০০টি অনুশীলন হয়। সময় কম হলে আগে ভুলগুলো ব্যাখ্যাসহ আবার করুন।</p><div class="topic-chip"><span>দিন ১–৩০</span><strong>প্রতিদিন ৫ বিষয়ের ভিত্তি + অনুশীলন</strong></div><div class="topic-chip"><span>দিন ৩১–৪৫</span><strong>অধ্যায়ভিত্তিক দুর্বলতা + IQ</strong></div><div class="topic-chip"><span>দিন ৪৬–৬০</span><strong>৯০ মিনিটের মক + ভুলের রিভিশন</strong></div><p class="side-tip">সাম্প্রতিক জাতীয় ও আন্তর্জাতিক ঘটনাবলি সরকারি/নির্ভরযোগ্য হালনাগাদ উৎস থেকে পড়ুন; এই offline bank-এ live current affairs দাবি করা হচ্ছে না।</p></section>`;
   }
   function practice() {
     const s=state(), pool=selectedPool(); ui.index=Math.min(Math.max(0,ui.index),Math.max(0,pool.length-1));
     const q=pool[ui.index]; const selected=q?s.practice[q.id]:undefined; const answered=selected!==undefined;
-    const controls=`<div class="toolbar"><label class="form-field"><span class="subtle">বিষয়</span><select id="bcs52-subject" class="select">${BCS52_SUBJECTS.map(x=>`<option value="${x.id}" ${ui.subject===x.id?'selected':''}>${h(x.label)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">অধ্যায়</span><select id="bcs52-subtopic" class="select"><option value="all">সব অধ্যায়</option>${[...new Set(BCS52_QUESTIONS.filter(q=>q.subject===ui.subject).map(q=>q.subtopic))].map(x=>`<option value="${h(x)}" ${ui.subtopic===x?'selected':''}>${h(x)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">ফিল্টার</span><select id="bcs52-mode" class="select">${[['all','সব প্রশ্ন'],['linked','উৎসের ধারণা বা শব্দে মিল'],['unseen','নতুন প্রশ্ন'],['wrong','ভুল উত্তর'],['bookmarks','বুকমার্ক'],['authored','মূল concept প্রশ্ন'],['supplemental','প্রাথমিক সংযোজন']].map(([id,label])=>`<option value="${id}" ${ui.mode===id?'selected':''}>${label}</option>`).join('')}</select></label><span class="badge">${count(pool.length)} প্রশ্ন</span></div>`;
+    const total=groups.get(ui.subject).length;
+    const pos=ordinal.get(q?.id);
+    const controls=`<div class="toolbar"><label class="form-field"><span class="subtle">বিষয়</span><select id="bcs52-subject" class="select">${BCS52_SUBJECTS.map(x=>`<option value="${x.id}" ${ui.subject===x.id?'selected':''}>${h(x.label)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">অধ্যায়</span><select id="bcs52-subtopic" class="select"><option value="all">সব অধ্যায়</option>${[...new Set(BCS52_QUESTIONS.filter(q=>q.subject===ui.subject).map(q=>q.subtopic))].map(x=>`<option value="${h(x)}" ${ui.subtopic===x?'selected':''}>${h(x)}</option>`).join('')}</select></label><label class="form-field"><span class="subtle">ফিল্টার</span><select id="bcs52-mode" class="select">${[['all','সব প্রশ্ন'],['linked','উৎসের ধারণা বা শব্দে মিল'],['unseen','নতুন প্রশ্ন'],['wrong','ভুল উত্তর'],['bookmarks','বুকমার্ক'],['authored','মূল concept প্রশ্ন'],['supplemental','প্রাথমিক সংযোজন']].map(([id,label])=>`<option value="${id}" ${ui.mode===id?'selected':''}>${label}</option>`).join('')}</select></label></div>
+      <div class="s52-jump"><strong>${pos?'প্রশ্ন '+pos.toLocaleString('bn-BD')+' / '+total.toLocaleString('bn-BD'):'কোনো প্রশ্ন নেই'}</strong>
+      <div class="s52-position"><label for="s52-jump">প্রশ্ন নম্বর</label><input id="s52-jump" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="যেমন ৫০০" aria-label="বিষয়ের প্রশ্ন নম্বর">
+      ${btn('যান','jump','','small primary')}</div>
+      ${btn(ui.read?'MCQ সমাধান করুন':'উত্তরসহ পড়ুন','read','aria-pressed="'+ui.read+'"','small soft')}
+      ${ui.subtopic!=='all'||ui.mode!=='all'?'<small>নম্বর দিলে পুরো বিষয়ের সেই প্রশ্ন খুলবে।</small>':''}</div>`;
     if(!q) return `${controls}<div class="empty"><strong>এই ফিল্টারে প্রশ্ন নেই</strong><p>অন্য বিষয় বা ফিল্টার নির্বাচন করুন।</p></div>`;
     const rel=related(q);
-    const more=answered?`<section class="panel mt"><h3>${rel.label}</h3>${rel.items.map(x=>`<div class="s52-row"><div>${h(x.prompt)}</div>${btn(Object.hasOwn(s.practice,x.id)?'উত্তর দেখুন':'সমাধান করুন →','go','data-id="'+x.id+'"','small soft')}</div>`).join('')}</section>`:'';
-    const options=q.options.map((x,i)=>`<button type="button" class="option ${answered?(i===q.answer?'correct':i===selected?'wrong':''):''}" data-action="bcs52-answer" data-id="${h(q.id)}" data-index="${i}" ${answered?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span>${h(x)}</span></button>`).join('');
+    const more=answered||ui.read?`<section class="panel mt"><h3>${rel.label}</h3>${rel.items.map(x=>`<div class="s52-row"><div>${h(x.prompt)}</div><details class="s52-inline"><summary>উত্তর ও ব্যাখ্যা</summary><strong>${h(x.options[x.answer])}</strong><p>${h(x.bn)}</p></details></div>`).join('')}</section>`:'';
+    const options=q.options.map((x,i)=>`<button type="button" class="option ${answered||ui.read?(i===q.answer?'correct':i===selected?'wrong':''):''}" data-action="bcs52-answer" data-id="${h(q.id)}" data-index="${i}" ${answered||ui.read?'disabled':''}><span class="letter">${'ABCD'[i]}</span><span>${h(x)}</span></button>`).join('');
     // Feedback remains on screen, even if an answer changes filter membership.
-    return `${ui.back.length?btn('← আগের তালিকায় ফিরুন','back','','small mb'):''}${controls}<article class="question-card"><div class="question-top"><span class="badge">${h(subjectLabel(q.subject))} · ${h(q.subtopic||'')}</span>${btn(s.bookmarks.includes(q.id)?'★ বুকমার্ক করা':'☆ বুকমার্ক','bookmark',`data-id="${h(q.id)}"`,'small soft')}</div><p class="caption">${q.origin==='existing'?'বিদ্যমান প্রশ্নব্যাংক':q.origin==='case'?'বিগত ধারণার নতুন প্রয়োগ':q.origin==='series'?'একই ধারণার ভিন্ন প্রয়োগ':'নিজস্ব অনুশীলন'}</p><h2>${h(q.prompt)}</h2><div class="options">${options}</div>${answered?`<div class="explanation ${selected===q.answer?'':'wrong'}"><strong>${selected===q.answer?'সঠিক উত্তর':'সঠিক উত্তর: '+h(q.options[q.answer])}</strong><p>${h(q.bn)}</p>${evidence(q)}${q.explain!==q.bn?`<p>${h(q.explain)}</p>`:''}</div>`:''}<div class="question-bottom"><span class="counter">${ui.index+1}/${pool.length}</span><div class="heading-actions">${btn('← আগের','prev',ui.index===0?'disabled':'')}${answered?btn('আবার চেষ্টা','retry',`data-id="${h(q.id)}"`,'soft'):''}${btn('পরের প্রশ্ন →','next',ui.index===pool.length-1?'disabled':'','primary')}</div></div></article>${more}`;
+    return `${ui.back.length?btn('← আগের তালিকায় ফিরুন','back','','small mb'):''}${controls}<article class="question-card"><div class="question-top"><span class="badge">${h(subjectLabel(q.subject))} · ${h(q.subtopic||'')}</span>${btn(s.bookmarks.includes(q.id)?'★ বুকমার্ক করা':'☆ বুকমার্ক','bookmark',`data-id="${h(q.id)}"`,'small soft')}</div><p class="caption">${q.origin==='existing'?'বিদ্যমান প্রশ্নব্যাংক':q.origin==='case'?'বিগত ধারণার নতুন প্রয়োগ':q.origin==='series'?'একই ধারণার ভিন্ন প্রয়োগ':'নিজস্ব অনুশীলন'}</p><h2>${h(q.prompt)}</h2><div class="options">${options}</div>${answered||ui.read?`<div class="explanation ${!answered||selected===q.answer?'':'wrong'}"><strong>${answered&&selected!==q.answer?'ভুল হয়েছে। ':''}সঠিক উত্তর · ${h(q.options[q.answer])}</strong><p>${h(q.bn)}</p>${evidence(q)}${q.explain!==q.bn?`<p>${h(q.explain)}</p>`:''}</div>`:''}<div class="question-bottom"><span class="counter">${ui.index+1}/${pool.length}</span><div class="heading-actions">${btn('← আগের','prev',ui.index===0?'disabled':'')}${answered&&!ui.read?btn('আবার চেষ্টা','retry',`data-id="${h(q.id)}"`,'soft'):''}${btn('পরের প্রশ্ন →','next',ui.index===pool.length-1?'disabled':'','primary')}</div></div></article>${more}`;
   }
   function finish(expired=false) {
     const s=state(); if(!s.mock)return;
@@ -69,23 +109,26 @@ export function createBcs52View({ getState, save, rerender, notify }) {
   function render(){const s=state();return `<div class="page-heading"><div><h1>৫২তম বিসিএস প্রস্তুতি</h1><p>বিশেষ বিসিএস–২০২৬ · বিষয়ভিত্তিক অনুশীলন, সিলেবাস ও ১৫০ নম্বরের টাইমড মক</p></div></div><div class="job-category-tabs" role="group" aria-label="BCS preparation section">${Object.entries(labels).map(([id,label])=>btn(label,'tab',`data-id="${id}" aria-pressed="${ui.tab===id}"`,ui.tab===id?'selected':'soft')).join('')}</div>${ui.tab==='archive'?archive(ui,btn,getState().previousQuestions):ui.tab==='goal'?goalPanel(ui,s,btn):ui.tab==='practice'?practice():ui.tab==='mock'?mock():overview()}`}
   function click(action, dataset={}){
     const s=state(), id=dataset.id,index=Number(dataset.index),m=s.mock;
-    if(action==='lookup'){ui.lookup=document.getElementById('s52-query').value.trim().slice(0,1600);rerender();return;}
-    if(action==='repeats'){ui.repeats=!ui.repeats;ui.page=0;rerender();return;}
-    if(action==='page'){ui.page+=index;rerender();return;}
-    if(action==='latest'&&s.attempts.length){const last=s.attempts[0];ui.goal[0]=scoreBcs52(last.ids,last.answers).net;rerender();return;}
+    if(action==='jump'){jump(dataset.value??document.getElementById('s52-jump').value);return;}
+    if(action==='read'){ui.read=!ui.read;update();return;}
+    if(action==='reset-reading'){Object.assign(ui,{lookup:'',area:0,exam:0,page:0,repeats:false});update();return;}
+    if(action==='lookup'){ui.page=0;ui.lookup=document.getElementById('s52-query').value.trim().slice(0,1600);update();return;}
+    if(action==='repeats'){ui.repeats=!ui.repeats;ui.page=0;update();return;}
+    if(action==='page'){ui.page+=index;update();globalThis.window?.scrollTo?.(0,0);return;}
+    if(action==='latest'&&s.attempts.length){const last=s.attempts[0];ui.goal[0]=scoreBcs52(last.ids,last.answers).net;update();return;}
     if(action==='go'&&BCS52_BY_ID.has(id)){
       const {tab,subject,subtopic,mode,index}=ui;
       ui.back.push({tab,subject,subtopic,mode,index});if(ui.back.length>25)ui.back.shift();
       Object.assign(ui,{tab:'practice',subject:BCS52_BY_ID.get(id).subject,subtopic:'all',mode:'all'});
-      ui.index=selectedPool().findIndex(x=>x.id===id);rerender();globalThis.window?.scrollTo?.(0,0);return;
+      ui.index=selectedPool().findIndex(x=>x.id===id);update();globalThis.window?.scrollTo?.(0,0);return;
     }
-    if(action==='back'&&ui.back.length){Object.assign(ui,ui.back.pop());rerender();return;}
+    if(action==='back'&&ui.back.length){Object.assign(ui,ui.back.pop());update();return;}
     if(action==='tab'||action==='subject')ui.back=[];
-    if(action==='tab'&&Object.hasOwn(labels,id)){ui.tab=id;rerender();return;}
-    if(action==='subject'&&BCS52_SUBJECTS.some(x=>x.id===id)){ui.subject=id;ui.subtopic='all';ui.mode='all';ui.index=0;ui.tab='practice';rerender();return;}
+    if(action==='tab'&&Object.hasOwn(labels,id)){ui.tab=id;update();return;}
+    if(action==='subject'&&BCS52_SUBJECTS.some(x=>x.id===id)){resume(id);return;}
     if(action==='complete'&&BCS52_SUBJECTS.some(x=>x.id===id)){s.completed=s.completed.includes(id)?s.completed.filter(x=>x!==id):[...s.completed,id];update();return;}
     if(action==='bookmark'&&BCS52_BY_ID.has(id)){s.bookmarks=s.bookmarks.includes(id)?s.bookmarks.filter(x=>x!==id):[...s.bookmarks,id];update();return;}
-    if(action==='answer'&&selectedPool()[ui.index]?.id===id&&Number.isInteger(index)&&index>=0&&index<4&&!Object.hasOwn(s.practice,id)){
+    if(action==='answer'&&!ui.read&&selectedPool()[ui.index]?.id===id&&Number.isInteger(index)&&index>=0&&index<4&&!Object.hasOwn(s.practice,id)){
       s.practice[id]=index;
       // If the current answer would disappear from a filtered list, retain it
       // in All mode so the learner can read feedback before moving on.
@@ -93,7 +136,7 @@ export function createBcs52View({ getState, save, rerender, notify }) {
       update();return;
     }
     if(action==='retry'&&BCS52_BY_ID.has(id)){delete s.practice[id];if(ui.mode==='wrong'){ui.mode='all';ui.index=selectedPool().findIndex(q=>q.id===id);}update();return;}
-    if(action==='next'||action==='prev'){ui.index+=action==='next'?1:-1;rerender();return;}
+    if(action==='next'||action==='prev'){ui.index+=action==='next'?1:-1;update();globalThis.document?.getElementById('s52-jump')?.closest?.('.s52-jump')?.scrollIntoView?.({block:'nearest'});return;}
     if(action==='start'&&!m){s.mock=createBcs52Mock();ui.review=null;update();return;}
     if(m&&bcs52SecondsLeft(m)===0&&(action.startsWith('mock-')||['clear','submit','discard'].includes(action))){finish(true);return;}
     if(action==='mock-answer'&&m&&Number.isInteger(index)&&index>=0&&index<4){m.answers[m.ids[m.index]]=index;update();return;}
@@ -102,13 +145,14 @@ export function createBcs52View({ getState, save, rerender, notify }) {
     if(action==='clear'&&m){delete m.answers[m.ids[m.index]];update();return;}
     if(action==='submit'&&m){if(confirm('৫২তম বিসিএস মডেল টেস্ট জমা দেবেন?'))finish(bcs52SecondsLeft(m)===0);return;}
     if(action==='discard'&&m){if(confirm('চলমান BCS মক বাতিল করবেন?')){s.mock=null;update();}return;}
-    if(action==='review'&&s.attempts.some(a=>a.id===id)){ui.review=id;rerender();return;}
-    if(action==='new'||action==='history'){ui.review=null;rerender();}
+    if(action==='review'&&s.attempts.some(a=>a.id===id)){ui.review=id;update();return;}
+    if(action==='new'||action==='history'){ui.review=null;update();}
   }
   function change(id,value){
-    if(id==='s52-exam'||id==='s52-area'){ui[id==='s52-exam'?'exam':'area']=Number(value);ui.page=0;rerender();return true;}
-    if(/^s52-goal-[012]$/.test(id)){const n=Number(id.slice(-1));ui.goal[n]=Math.min([150,100,50][n],Math.max(n===0?-75:0,Math.round((Number(value)||0)*2)/2));rerender();return true;}
-    if(id==='bcs52-subject'&&BCS52_SUBJECTS.some(x=>x.id===value)){ui.subject=value;ui.subtopic='all';ui.index=0;rerender();return true;}if(id==='bcs52-subtopic'&&(value==='all'||BCS52_QUESTIONS.some(q=>q.subject===ui.subject&&q.subtopic===value))){ui.subtopic=value;ui.index=0;rerender();return true;}if(id==='bcs52-mode'&&['all','linked','unseen','wrong','bookmarks','authored','supplemental'].includes(value)){ui.mode=value;ui.index=0;rerender();return true;}return false;}
+    if(id==='s52-category'){ui.category=Number(value);update();return true;}
+    if(id==='s52-exam'||id==='s52-area'){ui[id==='s52-exam'?'exam':'area']=Number(value);ui.page=0;update();return true;}
+    if(/^s52-goal-[012]$/.test(id)){const n=Number(id.slice(-1));ui.goal[n]=Math.min([150,100,50][n],Math.max(n===0?-75:0,Math.round((Number(value)||0)*2)/2));update();return true;}
+    if(id==='bcs52-subject'&&BCS52_SUBJECTS.some(x=>x.id===value)){resume(value);return true;}if(id==='bcs52-subtopic'&&(value==='all'||BCS52_QUESTIONS.some(q=>q.subject===ui.subject&&q.subtopic===value))){ui.subtopic=value;ui.index=0;update();return true;}if(id==='bcs52-mode'&&['all','linked','unseen','wrong','bookmarks','authored','supplemental'].includes(value)){ui.mode=value;ui.index=0;update();return true;}return false;}
   function tick(el){const m=state().mock;if(!m||ui.tab!=='mock')return;const seconds=bcs52SecondsLeft(m);if(el){el.textContent=time(seconds);el.classList.toggle('danger',seconds<=60);}if(seconds===0)finish(true);}
   return { render, click, change, tick, hasActiveMock:()=>ui.tab==='mock'&&Boolean(state().mock) };
 }

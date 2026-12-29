@@ -50,6 +50,15 @@ test("every built-in route renders without a browser dependency", async () => {
     assert.match(element("app").innerHTML, /৫২তম বিসিএস প্রস্তুতি/);
     click("bcs52-subject", "bangla");
     assert.match(element("app").innerHTML, /MCQ অনুশীলন/);
+    element("s52-jump").value="৫০০";
+    listeners.keydown({key:"Enter",target:element("s52-jump"),preventDefault(){}});
+    assert.match(element("app").innerHTML,/প্রশ্ন ৫০০ /);
+    click("bcs52-read");
+    assert.match(element("app").innerHTML,/সঠিক উত্তর/);
+    click("bcs52-tab","archive");
+    assert.match(element("app").innerHTML,/২৩০°/);
+    click("bcs52-tab","goal");
+    assert.match(element("app").innerHTML,/৫২টি/);
     click("bcs52-tab", "mock");
     assert.match(element("app").innerHTML, /১৫০ প্রশ্ন|১৫০ নম্বর|মডেল টেস্ট/);
     globalThis.location.hash = "#academy";

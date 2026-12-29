@@ -136,3 +136,20 @@ body{color:var(--text);background:var(--bg)}button,input,select,textarea{color:v
 .s52-grid input,#s52-query{border:1px solid var(--border);background:var(--surface);border-radius:9px;padding:10px 14px;width:100%;min-width:0}
 #s52-query{flex:1 1 260px}
 @media(max-width:650px){.s52-start,.s52-row{gap:10px}.s52-start{padding:16px}.s52-row>div:first-child{flex-basis:100%}}
+/* 52nd BCS reading and saved position */
+.s52-jump,.s52-position{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.s52-jump{padding:14px 18px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.s52-jump strong{font-size:1.12rem;margin-right:auto;font-variant-numeric:tabular-nums}
+.s52-jump small{width:100%;color:var(--muted)}
+.s52-position input{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 10px;width:110px}
+.s52-reading{border-top:1px solid var(--border);padding:18px 0;overflow-wrap:anywhere}
+.s52-reading h3{margin:4px 0 8px;line-height:1.6;font-size:1.12rem}
+.s52-reading p{margin:4px 0;line-height:1.75}
+.s52-reading .s52-source{color:var(--primary);font-size:.87rem;font-weight:650}
+.s52-reading strong{color:var(--green);margin-right:8px}
+.s52-reading .s52-why{border-left:3px solid var(--green);background:var(--surface2);padding:10px 12px;margin-top:9px}
+.s52-inline summary,.s52-evidence summary{cursor:pointer;color:var(--primary);font-weight:600}
+.s52-inline[open]{flex-basis:100%;background:var(--surface2);border-radius:10px;padding:12px}
+.s52-inline[open] summary{margin-bottom:10px}
+#s52-category{max-width:100%}
+@media(max-width:600px){.s52-position{width:100%;order:3}.s52-position input{flex:1;min-width:62px}.s52-jump{padding:12px}.s52-jump strong{font-size:1rem}.s52-reading h3{font-size:1.03rem}}

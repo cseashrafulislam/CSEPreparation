@@ -1,10 +1,10 @@
-const VERSION = "cseprep-v15-bcs52-circular-20261229";
+const VERSION = "cseprep-v16-bcs52-reader-20261229";
 const CORE = [
   "/", "/index.html", "/styles.css", "/app.js", "/core.js", "/preparation-core.js",
   "/data/jobs.js", "/data/discovered.js", "/data/questions.js", "/data/advanced.js", "/data/drills.js",
   "/data/exam-rows.js", "/data/numerical-scenarios.js", "/data/mega-bank.js", "/data/general-prep.js", "/data/general-lexicon.js", "/data/reference-facts.js", "/data/general-extended.js", "/data/expanded-writing.js",
   "/data/expanded-labs.js", "/data/curriculum.js", "/data/master-notes.js", "/data/labs.js", "/data/technical-authored.js", "/data/technical-written.js", "/data/technical-labs.js", "/previous-core.js",
-  "/bcs52-view.js", "/bcs52-goal.js", "/bcs52-archive.js", "/data/bcs52-expand.js", "/data/bcs52-cases.js", "/data/bcs52-history.js", "/data/bcs52-facts.js", "/bcs52-core.js", "/data/bcs52.js",
+  "/bcs52-view.js", "/bcs52-goal.js", "/bcs52-archive.js", "/data/bcs52-expand.js", "/data/bcs52-cases.js", "/data/bcs52-history.js", "/data/bcs52-reading.js", "/data/bcs52-facts.js", "/bcs52-core.js", "/data/bcs52.js",
   "/manifest.webmanifest", "/icon.svg",
   "/icons/icon-192.png", "/icons/icon-512.png"
 ];

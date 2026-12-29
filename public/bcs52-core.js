@@ -63,7 +63,32 @@ export function normalizeBcs52(input) {
   const attempts = (Array.isArray(value.attempts) ? value.attempts : []).filter(a => a && validMockIds(a.ids) && Number.isFinite(Date.parse(a.at))).slice(0,30).map(a => ({
     id: String(a.id).slice(0,80), at: a.at, ids: [...a.ids], answers: safeAnswers(a.ids,a.answers), expired: Boolean(a.expired)
   }));
-  return { practice: scores, bookmarks, completed, attempts, mock };
+  const positions={};
+  const saved=object(value.positions);
+  for(const {id} of BCS52_SUBJECTS){
+    const key=saved[id];
+    if(BCS52_BY_ID.get(key)?.subject===id)positions[id]=key;
+  }
+  // Older backups only recorded answers. Resume at the latest recorded item.
+  for(const key of Object.keys(scores).reverse()){
+    const id=BCS52_BY_ID.get(key).subject;
+    positions[id]??=key;
+  }
+  const last=object(value.last);
+  const subject=BCS52_SUBJECTS.some(s=>s.id===last.subject)?last.subject:'bangla';
+  const cursor={
+    subject,tab:['overview','practice','archive','mock','goal'].includes(last.tab)?last.tab:'overview',
+    mode:['all','linked','unseen','wrong','bookmarks','authored','supplemental'].includes(last.mode)?last.mode:'all',
+    subtopic:BCS52_QUESTIONS.some(q=>q.subject===subject&&q.subtopic===last.subtopic)?last.subtopic:'all',
+    card:BCS52_BY_ID.get(last.card)?.subject===subject?last.card:positions[subject],
+    read:Boolean(last.read),exam:Number.isInteger(last.exam)&&last.exam>=10&&last.exam<=51?last.exam:0,
+    area:Number.isInteger(last.area)&&last.area>=0&&last.area<=11?last.area:0,
+    page:Number.isInteger(last.page)&&last.page>=0?last.page:0,repeats:Boolean(last.repeats),
+    lookup:typeof last.lookup==='string'?last.lookup.slice(0,1600):'',
+    category:Number.isInteger(last.category)&&last.category>=0&&last.category<10?last.category:0
+  };
+  return { practice:scores, bookmarks, completed, attempts, mock,positions,last:cursor };
+
 }
 export function practiceStats(state) {
   return BCS52_SUBJECTS.map(s => {

@@ -904,6 +904,9 @@ document.addEventListener("submit", event => {
 });
 
 document.addEventListener("keydown", event => {
+  if (route()==="bcs52" && event.key==="Enter" && ["s52-jump","s52-query"].includes(event.target.id)) {
+    event.preventDefault(); bcs52View.click(event.target.id==="s52-jump"?"jump":"lookup");return;
+  }
   if (event.key === "Escape") byId("modal-root").replaceChildren();
   if (route() !== "practice" || /input|textarea|select/i.test(event.target.tagName) || event.ctrlKey || event.altKey || event.metaKey) return;
   const index = Number(event.key) - 1;
